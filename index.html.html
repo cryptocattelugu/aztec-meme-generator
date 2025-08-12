@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aztec Meme Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--muted:#94a3b8;--accent:#f59e0b}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#07102b 0%,#071a1f 100%);color:#e6eef6;margin:0;padding:24px}
+    .wrap{max-width:1100px;margin:0 auto}
+    header{display:flex;align-items:center;gap:16px}
+    h1{font-family:Anton,Impact,Arial Black, sans-serif;font-size:28px;margin:0}
+    p.lead{color:var(--muted);margin:6px 0 18px}
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:20px}
+
+    /* gallery */
+    .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .thumb{background:#0b1225;padding:6px;border-radius:10px;cursor:pointer;overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+    .thumb img{width:100%;height:120px;object-fit:cover;display:block;border-radius:6px}
+
+    /* right column */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    .controls{display:flex;flex-direction:column;gap:8px}
+    input[type=text], input[type=file], select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    button{background:var(--accent);border:none;color:#061018;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* canvas wrapper */
+    .canvas-wrap{background:#071426;padding:12px;border-radius:12px;display:flex;justify-content:center;align-items:center}
+    canvas{max-width:100%;height:auto;border-radius:8px;background:#000}
+
+    footer{color:var(--muted);margin-top:18px;font-size:13px}
+
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}.gallery{grid-template-columns:repeat(2,1fr)} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f59e0b' rx='16'/%3E%3Ccircle cx='50' cy='50' r='28' fill='%23020a10'/%3E%3C/svg%3E" alt="logo" style="width:48px;height:48px;border-radius:8px;"/>
+      <div>
+        <h1>Aztec Meme Generator</h1>
+        <p class="lead">Pick a template, write top & bottom text, download your Aztec meme — simple as that.</p>
+      </div>
+    </header>
+
+    <main class="grid" style="margin-top:18px">
+      <section>
+        <h3 style="margin:0 0 8px">Templates</h3>
+        <div class="gallery" id="gallery"></div>
+
+        <div style="margin-top:12px" class="muted">Or upload your own image:</div>
+        <input id="upload" type="file" accept="image/*" style="margin-top:8px">
+      </section>
+
+      <aside class="panel">
+        <div class="controls">
+          <label class="muted">Top text</label>
+          <input id="topText" type="text" placeholder="TOP TEXT (type here)" />
+
+          <label class="muted">Bottom text</label>
+          <input id="bottomText" type="text" placeholder="bottom text" />
+
+          <label class="muted">Font size</label>
+          <input id="fontSize" type="range" min="18" max="120" value="44" />
+
+          <label class="muted">Text color</label>
+          <input id="color" type="color" value="#ffffff" />
+
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button id="downloadBtn">Download</button>
+            <button id="resetBtn" style="background:#94a3b8;color:#071426">Reset</button>
+          </div>
+
+          <div style="margin-top:10px" class="muted">Preview</div>
+          <div class="canvas-wrap" style="margin-top:8px">
+            <canvas id="memeCanvas" width="700" height="700"></canvas>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      Tip: to change the site name, edit the &lt;h1&gt; in the HTML. To add more templates, open the JavaScript section and add SVG strings or image URLs to the templates array.
+    </footer>
+  </div>
+
+  <script>
+    /* ---------- Simple Aztec SVG templates (small handcrafted SVGs embedded as strings) ---------- */
+    const svg1 = `
+<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000' viewBox='0 0 1000 1000'>
+  <rect width='100%' height='100%' fill='%23b2412e'/>
+  <!-- sun -->
+  <circle cx='500' cy='330' r='120' fill='%23ffd27f' stroke='%230b0703' stroke-width='8'/>
+  <!-- sun rays -->
+  <g fill='%23ffd27f' stroke='%230b0703' stroke-width='6'>
+    <rect x='494' y='110' width='12' height='80' rx='3'/>
+    <rect x='594' y='164' width='80' height='12' rx='3' transform='rotate(45 634 170)' />
+    <rect x='406' y='164' width='80' height='12' rx='3' transform='rotate(-45 446 170)' />
+  </g>
+  <!-- pattern -->
+  <g fill='%230b0703' opacity='0.12'>
+    <path d='M0 700 L1000 700 L1000 730 L0 730 Z'/>
+    <path d='M0 760 L1000 760 L1000 790 L0 790 Z'/>
+  </g>
+  <!-- border diamonds -->
+  <g transform='translate(40,760)'>
+    <g fill='%230b0703' opacity='0.95'>
+      <polygon points='0,0 40,20 80,0 40,-20'/>
+      <use href='#' x='90'/>
+    </g>
+  </g>
+</svg>`;
+
+    const svg2 = `
+<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000' viewBox='0 0 1000 1000'>
+  <rect width='100%' height='100%' fill='%231a6b55'/>
+  <g fill='%23f4d96f'>
+    <!-- diamonds pattern -->
+    <g transform='translate(60,120)'>
+      ${Array.from({length:6}).map((_,r)=>
+        Array.from({length:6}).map((_,c)=>
+          `<rect x='${c*150}' y='${r*120}' width='120' height='90' transform='rotate(25 ${c*150+60} ${r*120+45})' />`
+        ).join('')
+      ).join('')}
+    </g>
+  </g>
+</svg>`;
+
+    const svg3 = `
+<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000' viewBox='0 0 1000 1000'>
+  <rect width='100%' height='100%' fill='%23083b66'/>
+  <g fill='%23e6b746'>
+    <!-- stepped fret -->
+    ${Array.from({length:9}).map((_,i)=>`<rect x='${50 + i*90}' y='${750 - i*50}' width='80' height='40' />`).join('')}
+  </g>
+  <!-- central motif -->
+  <circle cx='500' cy='420' r='160' fill='%23d77a2c' />
+  <circle cx='500' cy='420' r='110' fill='%23131b22' />
+</svg>`;
+
+    // Convert SVG strings to data URLs
+    function svgToDataUrl(svg){
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const templates = [
+      {name:'Aztec Sun', src: svgToDataUrl(svg1)},
+      {name:'Aztec Diamonds', src: svgToDataUrl(svg2)},
+      {name:'Aztec Steps', src: svgToDataUrl(svg3)},
+    ];
+
+    // DOM refs
+    const galleryEl = document.getElementById('gallery');
+    const uploadEl = document.getElementById('upload');
+    const topTextEl = document.getElementById('topText');
+    const bottomTextEl = document.getElementById('bottomText');
+    const fontSizeEl = document.getElementById('fontSize');
+    const colorEl = document.getElementById('color');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const canvas = document.getElementById('memeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // current state
+    let currentImg = new Image();
+    let currentSrc = null;
+
+    // populate gallery
+    templates.forEach((t, idx)=>{
+      const btn = document.createElement('button');
+      btn.className = 'thumb';
+      btn.title = t.name;
+      btn.innerHTML = `<img src='${t.src}' alt='${t.name}'/><div style='padding:6px;color:#e6eef6;font-size:13px;text-align:center'>${t.name}</div>`;
+      btn.addEventListener('click', ()=>{
+        loadImage(t.src);
+      });
+      galleryEl.appendChild(btn);
+    });
+
+    // load image into canvas
+    function loadImage(src){
+      currentSrc = src;
+      currentImg = new Image();
+      currentImg.onload = () => {
+        fitCanvasToImage(currentImg);
+        drawAll();
+      };
+      currentImg.onerror = (e)=>{
+        console.error('image load error',e);
+        alert('Failed to load image');
+      }
+      currentImg.src = src;
+    }
+
+    function fitCanvasToImage(img){
+      const maxW = 1000;
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const scale = Math.min(1, maxW / w) || 1;
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      canvas.style.width = Math.min(canvas.width, 700) + 'px';
+    }
+
+    // draw text with wrapping
+    function wrapTextLines(ctx, text, maxWidth){
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for(let i=0;i<words.length;i++){
+        const test = line ? line + ' ' + words[i] : words[i];
+        if (ctx.measureText(test).width > maxWidth && line){
+          lines.push(line);
+          line = words[i];
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    // draw everything
+    function drawAll(){
+      // clear
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // draw image
+      if (currentImg && currentImg.src){
+        ctx.drawImage(currentImg, 0, 0, canvas.width, canvas.height);
+      } else {
+        // placeholder background
+        ctx.fillStyle = '#071426';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+      }
+
+      // font settings
+      const fontSize = parseInt(fontSizeEl.value,10) || 44;
+      const fontFamily = "Anton, Impact, 'Arial Black', sans-serif";
+      ctx.font = `${fontSize}px ${fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'black';
+      ctx.fillStyle = colorEl.value || '#ffffff';
+      ctx.lineWidth = Math.max(2, Math.floor(fontSize / 12));
+
+      const padding = Math.max(12, Math.floor(fontSize * 0.5));
+      const maxTextWidth = canvas.width - padding*2;
+      const lineHeight = fontSize + 8;
+
+      // top text
+      const top = (topTextEl.value || '').toUpperCase();
+      if (top){
+        ctx.textBaseline = 'top';
+        const lines = wrapTextLines(ctx, top, maxTextWidth);
+        for (let i=0;i<lines.length;i++){
+          const y = padding + i * lineHeight;
+          ctx.strokeText(lines[i], canvas.width/2, y);
+          ctx.fillText(lines[i], canvas.width/2, y);
+        }
+      }
+
+      // bottom text
+      const bottom = (bottomTextEl.value || '').toUpperCase();
+      if (bottom){
+        const lines = wrapTextLines(ctx, bottom, maxTextWidth);
+        // draw from bottom up
+        for (let i=0;i<lines.length;i++){
+          const y = canvas.height - padding - (lines.length - i) * lineHeight + (lineHeight - fontSize);
+          ctx.strokeText(lines[i], canvas.width/2, y);
+          ctx.fillText(lines[i], canvas.width/2, y);
+        }
+      }
+    }
+
+    // wait for font to load before first draw
+    document.fonts && document.fonts.ready.then(()=>{
+      // set a default blank canvas size
+      canvas.width = 700; canvas.height = 700;
+      drawAll();
+    });
+
+    // handlers
+    [topTextEl, bottomTextEl, fontSizeEl, colorEl].forEach(el=>el.addEventListener('input', drawAll));
+
+    uploadEl.addEventListener('change', (e)=>{
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        loadImage(ev.target.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    downloadBtn.addEventListener('click', ()=>{
+      // redrawn to ensure current text applied
+      drawAll();
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'aztec-meme.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      topTextEl.value = '';
+      bottomTextEl.value = '';
+      fontSizeEl.value = 44;
+      colorEl.value = '#ffffff';
+      currentImg = new Image();
+      currentImg.src = '';
+      currentSrc = null;
+      canvas.width = 700; canvas.height = 700;
+      drawAll();
+    });
+
+    // load first template by default
+    loadImage(templates[0].src);
+
+    // extra: double click gallery thumbnail to open in new tab
+    galleryEl.addEventListener('dblclick', (e)=>{
+      const img = e.target.closest('.thumb')?.querySelector('img');
+      if (img) window.open(img.src, '_blank');
+    });
+  </script>
+</body>
+</html>
